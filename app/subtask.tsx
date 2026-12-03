@@ -21,6 +21,7 @@ export default function Subtask() {
   const removeSubtask = useSubtasks((s) => s.removeSubtask);
   const [dueDate, setDueDate] = useState(new Date());
   const [label, setLabel] = useState("");
+  const [labelEmpty, setLabelEmpty] = useState(false);
 
   useEffect(() => {
     if (id) {
@@ -38,6 +39,11 @@ export default function Subtask() {
       style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
     >
       <View className="px-3 mb-5">
+        {labelEmpty && (
+          <Text className="text-red-400 italic font-semibold">
+            Label is required
+          </Text>
+        )}
         <CustomTextInput label={label} onChangeText={setLabel} />
         <View className="flex flex-row gap-2 items-center">
           <Text className="">Due Date:</Text>
@@ -68,6 +74,7 @@ export default function Subtask() {
           />
         )}
         <Button
+          color="#6750a4"
           title="Back"
           onPress={() => {
             router.back();
@@ -87,6 +94,10 @@ export default function Subtask() {
             color="#6750a4"
             title="Create"
             onPress={() => {
+              if (label.length === 0) {
+                setLabelEmpty(true);
+                return;
+              }
               addSubtask(label, dueDate.getTime());
               router.back();
             }}

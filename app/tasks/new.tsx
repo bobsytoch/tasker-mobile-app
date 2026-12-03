@@ -19,6 +19,7 @@ export default function NewTask() {
   const clear = useSubtasks((s) => s.clear);
   const [dueDate, setDueDate] = useState(new Date());
   const [label, setLabel] = useState("");
+  const [labelEmpty, setLabelEmpty] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -39,6 +40,11 @@ export default function NewTask() {
     >
       <View className="px-3">
         <View className="mb-5">
+          {labelEmpty && (
+            <Text className="text-red-400 italic font-semibold">
+              Label is required
+            </Text>
+          )}
           <CustomTextInput label={label} onChangeText={setLabel} />
           <View className="flex flex-row gap-2 items-center">
             <Text className="">Due Date:</Text>
@@ -97,6 +103,10 @@ export default function NewTask() {
           color="#6750a4"
           title="Create"
           onPress={async () => {
+            if (label.length === 0) {
+              setLabelEmpty(true);
+              return;
+            }
             await create(label, dueDate.getTime());
             router.back();
           }}

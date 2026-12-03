@@ -37,6 +37,7 @@ export default function EditTask() {
   const [label, setLabel] = useState("");
   const newSubtasks = useSubtasks((s) => s.subtasks);
   const clear = useSubtasks((s) => s.clear);
+  const [labelEmpty, setLabelEmpty] = useState(false);
 
   const load = useCallback(
     async () => setTask(await getTask(db, +id)),
@@ -81,6 +82,11 @@ export default function EditTask() {
       style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
     >
       <View className="px-3 mb-5">
+        {labelEmpty && (
+          <Text className="text-red-400 italic font-semibold">
+            Label is required
+          </Text>
+        )}
         <CustomTextInput label={label} onChangeText={setLabel} />
         <View className="flex flex-row gap-2 items-center">
           <Text className="">Due Date:</Text>
@@ -178,6 +184,10 @@ export default function EditTask() {
           color="#6750a4"
           title="Update"
           onPress={async () => {
+            if (label.length === 0) {
+              setLabelEmpty(true);
+              return;
+            }
             await update({
               label,
               dueDate: dueDate.getTime(),
