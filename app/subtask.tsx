@@ -1,8 +1,9 @@
+import CustomTextInput from "@/components/CustomTextInput";
 import { useSubtasks } from "@/utils/subtasks";
 import DateTimePicker from "@expo/ui/community/datetime-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Button, Text, TextInput, View } from "react-native";
+import { Button, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const now = new Date();
@@ -33,18 +34,13 @@ export default function Subtask() {
 
   return (
     <View
-      className="flex h-screen"
+      className="flex h-screen bg-white"
       style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
     >
-      <View>
-        <TextInput
-          placeholder="Task label*"
-          className="text-white text-lg mb-2"
-          onChangeText={(t) => setLabel(t)}
-          value={label}
-        />
+      <View className="px-3 mb-5">
+        <CustomTextInput label={label} onChangeText={setLabel} />
         <View className="flex flex-row gap-2 items-center">
-          <Text className="text-white">Due Date:</Text>
+          <Text className="">Due Date:</Text>
           <DateTimePicker
             value={dueDate}
             onValueChange={(event, selectedDate) => {
@@ -79,6 +75,7 @@ export default function Subtask() {
         />
         {id ? (
           <Button
+            color="#6750a4"
             title="Update"
             onPress={() => {
               updateSubtask(id, { label, dueDate: dueDate.getTime() });
@@ -87,6 +84,7 @@ export default function Subtask() {
           />
         ) : (
           <Button
+            color="#6750a4"
             title="Create"
             onPress={() => {
               addSubtask(label, dueDate.getTime());

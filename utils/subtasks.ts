@@ -22,10 +22,7 @@ export const useSubtasks = create<State>((set, get) => ({
   subtasks: [],
   addSubtask: (label, dueDate) =>
     set((s) => ({
-      subtasks: [
-        ...s.subtasks,
-        { id: String(Date.now()), label, dueDate, isCompleted: false },
-      ],
+      subtasks: [...s.subtasks, { id: String(Date.now()), label, dueDate }],
     })),
   getSubtask: (id) => get().subtasks.find((t) => t.id === id),
   removeSubtask: (id) =>

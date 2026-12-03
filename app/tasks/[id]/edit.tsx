@@ -1,4 +1,6 @@
-import { Text, View } from "@/components/Themed";
+import CustomTextInput from "@/components/CustomTextInput";
+import TaskListContainer from "@/components/TaskListContainer";
+import TaskListNode from "@/components/TaskListNode";
 import {
   deleteTask,
   getSubtasks,
@@ -15,7 +17,7 @@ import Checkbox from "expo-checkbox";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useState } from "react";
-import { Button, Pressable, ScrollView, TextInput } from "react-native";
+import { Button, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const now = new Date();
@@ -75,18 +77,13 @@ export default function EditTask() {
 
   return (
     <View
-      className="flex h-screen"
+      className="flex h-screen bg-white"
       style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
     >
-      <View>
-        <TextInput
-          placeholder="Task label*"
-          className="text-white text-lg mb-2"
-          onChangeText={(t) => setLabel(t)}
-          value={label}
-        />
+      <View className="px-3 mb-5">
+        <CustomTextInput label={label} onChangeText={setLabel} />
         <View className="flex flex-row gap-2 items-center">
-          <Text className="text-white">Due Date:</Text>
+          <Text className="">Due Date:</Text>
           <DateTimePicker
             value={dueDate}
             onValueChange={(_, selectedDate) => {
@@ -104,9 +101,10 @@ export default function EditTask() {
       </View>
       {task.id === task.parentId && (
         <>
-          <View className="flex flex-row justify-between items-center">
-            <Text className="text-white">Subtasks:</Text>
+          <View className="px-3 flex flex-row justify-between items-center">
+            <Text className="">Subtasks:</Text>
             <Button
+              color="#6750a4"
               title="+"
               onPress={() =>
                 router.navigate({
@@ -116,11 +114,12 @@ export default function EditTask() {
               }
             />
           </View>
-          <ScrollView className="grow">
+          <TaskListContainer className="px-2 pt-2 mx-2 rounded-2xl">
             {newSubtasks.map((t) => {
               return (
-                <Pressable
+                <TaskListNode
                   key={t.id}
+                  t={t}
                   onPress={() =>
                     router.push({
                       pathname: "/subtask",
@@ -130,21 +129,14 @@ export default function EditTask() {
                       },
                     })
                   }
-                  className="flex flex-row gap-2 p-1"
-                >
-                  <View className="flex flex-row grow justify-between">
-                    <Text className="text-white">{t.label}</Text>
-                    <Text className="text-gray-500">
-                      {new Date(t.dueDate).toLocaleDateString()}
-                    </Text>
-                  </View>
-                </Pressable>
+                />
               );
             })}
             {subtasks.map((t) => {
               return (
-                <Pressable
+                <TaskListNode
                   key={t.id}
+                  t={t}
                   onPress={() =>
                     router.push({
                       pathname: "/tasks/[id]/edit",
@@ -154,26 +146,15 @@ export default function EditTask() {
                       },
                     })
                   }
-                  className="flex flex-row gap-2 p-1"
-                >
-                  <Checkbox
-                    value={t.isCompleted}
-                    onValueChange={(done) => setCompleted(db, t.id, done)}
-                  />
-                  <View className="flex flex-row grow justify-between">
-                    <Text className="text-white">{t.label}</Text>
-                    <Text className="text-gray-500">
-                      {new Date(t.dueDate).toLocaleDateString()}
-                    </Text>
-                  </View>
-                </Pressable>
+                />
               );
             })}
-          </ScrollView>
+          </TaskListContainer>
         </>
       )}
       <View className="flex mt-auto flex-row justify-around items-center">
         <Button
+          color="#6750a4"
           title="Delete"
           onPress={async () => {
             await deleteTask(db, +id);
@@ -182,16 +163,19 @@ export default function EditTask() {
           disabled={id == undefined}
         />
         <Button
+          color="#6750a4"
           title="Back"
           onPress={() => {
             router.back();
           }}
         />
         <Checkbox
+          color="#6750a4"
           value={task.isCompleted}
           onValueChange={(done) => setCompleted(db, task.id, done)}
         />
         <Button
+          color="#6750a4"
           title="Update"
           onPress={async () => {
             await update({

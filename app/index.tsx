@@ -1,6 +1,8 @@
-import { Button, Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
-import { getTasks, setCompleted, Task } from "@/db/tasks";
+import TaskListContainer from "@/components/TaskListContainer";
+import TaskListNode from "@/components/TaskListNode";
+import { getTasks, Task } from "@/db/tasks";
 import { useDbVersion } from "@/utils/dbVersion";
 import SegmentedControl from "@expo/ui/community/segmented-control";
 import Checkbox from "expo-checkbox";
@@ -16,14 +18,17 @@ export default function TabOneScreen() {
   const [showCompleteTasks, setShowCompleteTasks] = useState(true);
 
   return (
-    <View className="flex h-screen" style={{ paddingTop: insets.top }}>
-      <View className="flex justify-center items-center p-6">
-        <Text className="text-xl text-white">Tasker</Text>
-        {/* <Text className="text-white">Daily Progress: 50%</Text> */}
+    <View className="flex h-screen bg-white" style={{ paddingTop: insets.top }}>
+      <View className="flex justify-center items-center p-3">
+        <Text className="text-xl font-semibold">Tasker</Text>
+        {/* <Text className="text-black">Daily Progress: 50%</Text> */}
       </View>
-      <View className="grow" style={{ paddingBottom: insets.bottom }}>
-        <View className="flex flex-row mb-2 items-center">
-          <Text className="text-white">Sorting:</Text>
+      <View
+        className="grow bg-gray-100 px-2 mx-2 pt-4 rounded-2xl"
+        style={{ marginBottom: insets.bottom }}
+      >
+        <View className="flex flex-row mb-4 gap-2 items-center">
+          <Text className="">Sorting:</Text>
           <SegmentedControl
             style={{ flexGrow: 1 }}
             values={["Due Date", "Label"]}
@@ -33,11 +38,12 @@ export default function TabOneScreen() {
             }}
           />
         </View>
-        <View className="flex flex-row mb-2">
-          <Text className="text-white">Show complete tasks:</Text>
+        <View className="flex flex-row gap-2 mb-2">
+          <Text className="">Show complete tasks:</Text>
           <Checkbox
             value={showCompleteTasks}
             onValueChange={(v) => setShowCompleteTasks(v)}
+            color="#6750a4"
           />
         </View>
         <TasksList
@@ -45,12 +51,13 @@ export default function TabOneScreen() {
           sortIndex={sortIndex}
         />
       </View>
-      <View
-        className="inline-block"
-        style={{ position: "absolute", right: 0, bottom: insets.bottom }}
+      <Pressable
+        className="size-14 flex items-center justify-center bg-[#6750a4] rounded-2xl"
+        style={{ position: "absolute", right: 12, bottom: insets.bottom + 4 }}
+        onPress={() => router.navigate("/tasks/new")}
       >
-        <Button title="+" onPress={() => router.navigate("/tasks/new")} />
-      </View>
+        <Text className="text-3xl text-white">+</Text>
+      </Pressable>
     </View>
   );
 }
@@ -86,35 +93,23 @@ function TasksList({
   }, [tasks, sortIndex]);
 
   return (
-    <ScrollView className="grow">
+    <TaskListContainer>
       {sortedTasks.map((t) => {
-        const tc = t.isCompleted ? "text-gray-500 line-through" : "text-white";
         return (
           (!t.isCompleted || showCompleteTasks) && (
-            <Pressable
+            <TaskListNode
               key={t.id}
+              t={t}
               onPress={() =>
                 router.navigate({
                   pathname: "/tasks/[id]/edit",
                   params: { id: t.id },
                 })
               }
-              className="flex flex-row gap-2 p-1"
-            >
-              <Checkbox
-                value={t.isCompleted}
-                onValueChange={(done) => setCompleted(db, t.id, done)}
-              />
-              <View className="flex flex-row grow justify-between">
-                <Text className={`${tc}`}>{t.label}</Text>
-                <Text className="text-gray-500">
-                  {new Date(t.dueDate).toLocaleDateString()}
-                </Text>
-              </View>
-            </Pressable>
+            />
           )
         );
       })}
-    </ScrollView>
+    </TaskListContainer>
   );
 }

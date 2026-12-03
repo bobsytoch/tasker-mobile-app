@@ -1,17 +1,13 @@
+import CustomTextInput from "@/components/CustomTextInput";
+import TaskListContainer from "@/components/TaskListContainer";
+import TaskListNode from "@/components/TaskListNode";
 import { addTask } from "@/db/tasks";
 import { useSubtasks } from "@/utils/subtasks";
 import DateTimePicker from "@expo/ui/community/datetime-picker";
 import { useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useState } from "react";
-import {
-  Button,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Button, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const now = new Date();
@@ -38,45 +34,44 @@ export default function NewTask() {
 
   return (
     <View
-      className="flex h-screen"
+      className="flex h-screen bg-white"
       style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
     >
-      <View>
-        <TextInput
-          placeholder="Task label*"
-          className="text-white text-lg mb-2"
-          onChangeText={(t) => setLabel(t)}
-          value={label}
-        />
-        <View className="flex flex-row gap-2 items-center">
-          <Text className="text-white">Due Date:</Text>
-          <DateTimePicker
-            value={dueDate}
-            onValueChange={(event, selectedDate) => {
-              setDueDate(selectedDate);
-            }}
-            mode="datetime"
-            minimumDate={now}
+      <View className="px-3">
+        <View className="mb-5">
+          <CustomTextInput label={label} onChangeText={setLabel} />
+          <View className="flex flex-row gap-2 items-center">
+            <Text className="">Due Date:</Text>
+            <DateTimePicker
+              value={dueDate}
+              onValueChange={(event, selectedDate) => {
+                setDueDate(selectedDate);
+              }}
+              mode="datetime"
+              minimumDate={now}
+            />
+          </View>
+        </View>
+        <View className="flex flex-row justify-between items-center">
+          <Text className="">Subtasks:</Text>
+          <Button
+            color="#6750a4"
+            title="+"
+            onPress={() =>
+              router.navigate({
+                pathname: "/subtask",
+                params: { maxDueDate: dueDate.getTime() + "" },
+              })
+            }
           />
         </View>
       </View>
-      <View className="flex flex-row justify-between items-center">
-        <Text className="text-white">Subtasks:</Text>
-        <Button
-          title="+"
-          onPress={() =>
-            router.navigate({
-              pathname: "/subtask",
-              params: { maxDueDate: dueDate.getTime() + "" },
-            })
-          }
-        />
-      </View>
-      <ScrollView className="grow">
+      <TaskListContainer className="px-2 pt-2 mx-2 rounded-2xl">
         {subtasks.map((t) => {
           return (
-            <Pressable
+            <TaskListNode
               key={t.id}
+              t={t}
               onPress={() =>
                 router.navigate({
                   pathname: "/subtask",
@@ -86,26 +81,20 @@ export default function NewTask() {
                   },
                 })
               }
-              className="flex flex-row gap-2 p-1"
-            >
-              <View className="flex flex-row grow justify-between">
-                <Text className="text-white">{t.label}</Text>
-                <Text className="text-gray-500">
-                  {new Date(t.dueDate).toLocaleDateString()}
-                </Text>
-              </View>
-            </Pressable>
+            />
           );
         })}
-      </ScrollView>
+      </TaskListContainer>
       <View className="flex flex-row justify-around">
         <Button
+          color="#6750a4"
           title="Back"
           onPress={() => {
             router.back();
           }}
         />
         <Button
+          color="#6750a4"
           title="Create"
           onPress={async () => {
             await create(label, dueDate.getTime());
