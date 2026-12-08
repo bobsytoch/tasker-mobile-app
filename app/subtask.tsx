@@ -22,6 +22,7 @@ export default function Subtask() {
   const [dueDate, setDueDate] = useState(new Date());
   const [label, setLabel] = useState("");
   const [labelEmpty, setLabelEmpty] = useState(false);
+  const [showDatePicker, setShowDatePicker] = useState(false);
 
   useEffect(() => {
     if (id) {
@@ -47,11 +48,18 @@ export default function Subtask() {
         <CustomTextInput label={label} onChangeText={setLabel} />
         <View className="flex flex-row gap-2 items-center">
           <Text className="">Due Date:</Text>
-          <DateTimePicker
+          <Button
+            color="#6750a4"
+            title="date"
+            onPress={() => setShowDatePicker(true)}
+          />
+          {showDatePicker && <DateTimePicker
             value={dueDate}
             onValueChange={(event, selectedDate) => {
               setDueDate(selectedDate);
+              setShowDatePicker(false);
             }}
+            onDismiss={() => setShowDatePicker(false)}
             mode="datetime"
             minimumDate={now}
             maximumDate={
@@ -59,7 +67,7 @@ export default function Subtask() {
                 ? new Date(+maxDueDate)
                 : undefined
             }
-          />
+          />}
         </View>
       </View>
       <View className="mt-auto flex flex-row justify-around">

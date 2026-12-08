@@ -38,6 +38,7 @@ export default function EditTask() {
   const newSubtasks = useSubtasks((s) => s.subtasks);
   const clear = useSubtasks((s) => s.clear);
   const [labelEmpty, setLabelEmpty] = useState(false);
+  const [showDatePicker, setShowDatePicker] = useState(false);
 
   const load = useCallback(
     async () => setTask(await getTask(db, +id)),
@@ -90,19 +91,25 @@ export default function EditTask() {
         <CustomTextInput label={label} onChangeText={setLabel} />
         <View className="flex flex-row gap-2 items-center">
           <Text className="">Due Date:</Text>
-          <DateTimePicker
+          <Button
+            color="#6750a4"
+            title="date"
+            onPress={() => setShowDatePicker(true)}
+          />
+          {showDatePicker && <DateTimePicker
             value={dueDate}
             onValueChange={(_, selectedDate) => {
               setDueDate(selectedDate);
+              setShowDatePicker(false);
             }}
+            onDismiss={() => setShowDatePicker(false)}
             mode="datetime"
-            minimumDate={now}
             maximumDate={
               maxDueDate && now.getTime() <= +maxDueDate
                 ? new Date(+maxDueDate)
                 : undefined
             }
-          />
+          />}
         </View>
       </View>
       {task.id === task.parentId && (
