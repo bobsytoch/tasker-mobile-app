@@ -3,7 +3,7 @@ import { useSubtasks } from "@/utils/subtasks";
 import DateTimePicker from "@expo/ui/community/datetime-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Button, Text, View } from "react-native";
+import { Button, Platform, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const now = new Date();
@@ -48,12 +48,13 @@ export default function Subtask() {
         <CustomTextInput label={label} onChangeText={setLabel} />
         <View className="flex flex-row gap-2 items-center">
           <Text className="">Due Date:</Text>
+          {Platform.OS == "android" && <Text>{dueDate.toLocaleString()}</Text>}
           <Button
             color="#6750a4"
             title="date"
             onPress={() => setShowDatePicker(true)}
           />
-          {showDatePicker && <DateTimePicker
+          {Platform.OS == "ios" || showDatePicker && <DateTimePicker
             value={dueDate}
             onValueChange={(event, selectedDate) => {
               setDueDate(selectedDate);
