@@ -49,12 +49,14 @@ export default function NewTask() {
           <CustomTextInput label={label} onChangeText={setLabel} />
           <View className="flex flex-row gap-2 items-center">
             <Text className="">Due Date:</Text>
-            {Platform.OS == "android" && <Text>{dueDate.toLocaleString()}</Text>}
-            <Button
-              color="#6750a4"
-              title="date"
-              onPress={() => setShowDatePicker(true)}
-            />
+            {Platform.OS == "android" && <>
+              <Text>{dueDate.toLocaleString()}</Text>
+              <Button
+                color="#6750a4"
+                title="date"
+                onPress={() => setShowDatePicker(true)}
+              />
+            </>}
             {Platform.OS == "ios" || showDatePicker && <DateTimePicker
               value={dueDate}
               onValueChange={(event, selectedDate) => {
