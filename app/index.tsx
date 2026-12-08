@@ -2,7 +2,7 @@ import { Pressable, Text, View } from "react-native";
 
 import TaskListContainer from "@/components/TaskListContainer";
 import TaskListNode from "@/components/TaskListNode";
-import { getTasks, Task } from "@/db/tasks";
+import { getTasks, getTodayProgress, Task } from "@/db/tasks";
 import { useDbVersion } from "@/utils/dbVersion";
 import SegmentedControl from "@expo/ui/community/segmented-control";
 import Checkbox from "expo-checkbox";
@@ -16,12 +16,22 @@ export default function TabOneScreen() {
   const insets = useSafeAreaInsets();
   const [sortIndex, setSortIndex] = useState(0);
   const [showCompleteTasks, setShowCompleteTasks] = useState(true);
+  const [dailyTasksPercentage, setDailyTasksPercentage] = useState(0);
+  const dbVersion = useDbVersion((s) => s.version);
+  const db = useSQLiteContext();
+
+  useEffect(() => {
+    (async () => {
+      const progress = await getTodayProgress(db);
+      setDailyTasksPercentage(progress.percent);
+    })();
+  }, [dbVersion, db, setDailyTasksPercentage]);
 
   return (
     <View className="flex h-screen bg-white" style={{ paddingTop: insets.top }}>
       <View className="flex justify-center items-center p-3">
         <Text className="text-xl font-semibold">Tasker</Text>
-        {/* <Text className="text-black">Daily Progress: 50%</Text> */}
+        <Text>Daily Progress: {dailyTasksPercentage}%</Text>
       </View>
       <View
         className="grow bg-gray-100 px-2 mx-2 pt-4 rounded-2xl"

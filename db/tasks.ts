@@ -10,6 +10,13 @@ export type Task = {
   isCompleted: boolean;
 };
 
+export type DayProgress = {
+  total: number;
+  completed: number;
+  remaining: number;
+  percent: number;
+};
+
 export type TaskChanges = Partial<
   Pick<Task, "label" | "dueDate" | "isCompleted">
 >;
@@ -186,4 +193,26 @@ export async function deleteTask(db: SQLiteDatabase, id: number) {
     }
   });
   useDbVersion.getState().bump();
+}
+
+export async function getTodayProgress(
+  db: SQLiteDatabase,
+): Promise<DayProgress> {
+  const day = new Date();
+  const today = day.setHours(0, 0, 0, 0);
+  const tomorrow = day.setDate(day.getDate() + 1);
+
+  const row = await db.getFirstAsync<DayProgress>(
+    `SELECT
+       COUNT(*) AS total,
+       TOTAL(isCompleted) AS completed,
+       COUNT(*) - TOTAL(isCompleted) AS remaining,
+       COALESCE(ROUND(AVG(isCompleted) * 100), 0) AS percent
+     FROM task
+     WHERE id = parentId
+       AND dueDate >= ? AND dueDate < ?`,
+    today,
+    tomorrow,
+  );
+  return row!;
 }
