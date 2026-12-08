@@ -65,6 +65,7 @@ export default function Subtask() {
       <View className="mt-auto flex flex-row justify-around">
         {id != undefined && (
           <Button
+            color="#6750a4"
             title="Delete"
             onPress={() => {
               removeSubtask(id + "");

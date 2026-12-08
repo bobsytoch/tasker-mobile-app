@@ -8,7 +8,7 @@ import SegmentedControl from "@expo/ui/community/segmented-control";
 import Checkbox from "expo-checkbox";
 import { useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function TabOneScreen() {
@@ -69,7 +69,6 @@ function TasksList({
   showCompleteTasks: boolean;
   sortIndex: number;
 }) {
-  const router = useRouter();
   const db = useSQLiteContext();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [sortedTasks, setSortedTasks] = useState<Task[]>([]);
@@ -94,22 +93,94 @@ function TasksList({
 
   return (
     <TaskListContainer>
-      {sortedTasks.map((t) => {
-        return (
-          (!t.isCompleted || showCompleteTasks) && (
-            <TaskListNode
-              key={t.id}
-              t={t}
-              onPress={() =>
-                router.navigate({
-                  pathname: "/tasks/[id]/edit",
-                  params: { id: t.id },
-                })
-              }
-            />
-          )
-        );
-      })}
+      {sortIndex === 0 ? (
+        <SortedByDueDateTaskList
+          tasks={tasks}
+          showCompleteTasks={showCompleteTasks}
+        />
+      ) : (
+        <SortedByName
+          sortedTasks={sortedTasks}
+          showCompleteTasks={showCompleteTasks}
+        />
+      )}
     </TaskListContainer>
   );
+}
+
+function SortedByDueDateTaskList({
+  tasks,
+  showCompleteTasks,
+}: {
+  tasks: Task[];
+  showCompleteTasks: boolean;
+}) {
+  const router = useRouter();
+
+  const day = new Date();
+  const today = day.setHours(0, 0, 0, 0);
+  const tomorrow = day.setDate(day.getDate() + 1);
+  const nextWeek = day.setDate(day.getDate() + ((8 - day.getDay()) % 7));
+
+  const getTitle = (due: number) => {
+    if (due < today) return "Overdue";
+    if (due < tomorrow) return "Due today";
+    if (due < nextWeek) return "Due this week";
+    return "Other";
+  };
+
+  let currentTitle = "";
+  return tasks.map((t) => {
+    if (t.isCompleted && !showCompleteTasks) return;
+
+    const title = getTitle(t.dueDate);
+    const showDivider = title !== currentTitle;
+    currentTitle = title;
+
+    return (
+      <Fragment key={t.id}>
+        {showDivider && (
+          <Text className="bg-[#8570bf] text-white py-1 px-2 rounded-xl">
+            {title}
+          </Text>
+        )}
+        <TaskListNode
+          t={t}
+          onPress={() =>
+            router.navigate({
+              pathname: "/tasks/[id]/edit",
+              params: { id: t.id },
+            })
+          }
+        />
+      </Fragment>
+    );
+  });
+}
+
+function SortedByName({
+  sortedTasks,
+  showCompleteTasks,
+}: {
+  sortedTasks: Task[];
+  showCompleteTasks: boolean;
+}) {
+  const router = useRouter();
+
+  return sortedTasks.map((t) => {
+    return (
+      (!t.isCompleted || showCompleteTasks) && (
+        <TaskListNode
+          key={t.id}
+          t={t}
+          onPress={() =>
+            router.navigate({
+              pathname: "/tasks/[id]/edit",
+              params: { id: t.id },
+            })
+          }
+        />
+      )
+    );
+  });
 }

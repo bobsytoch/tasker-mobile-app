@@ -14,8 +14,8 @@ export default function TaskListContainer({
 }: Props) {
   return (
     <ScrollView
-      className={`grow bg-gray-100 ${className}`}
-      contentContainerClassName={`pt-2 px-1 gap-2 ${contentContainerClassName}`}
+      className={`flex-1 bg-gray-100 ${className}`}
+      contentContainerClassName={`pt-2 pb-12 px-1 gap-2 ${contentContainerClassName}`}
       {...scrollViewProps}
     >
       {children}
