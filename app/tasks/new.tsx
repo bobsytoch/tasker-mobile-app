@@ -57,7 +57,7 @@ export default function NewTask() {
                 onPress={() => setShowDatePicker(true)}
               />
             </>}
-            {Platform.OS == "ios" || showDatePicker && <DateTimePicker
+            {(Platform.OS == "ios" || showDatePicker) && <DateTimePicker
               value={dueDate}
               onValueChange={(event, selectedDate) => {
                 setDueDate(selectedDate);
