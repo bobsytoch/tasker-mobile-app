@@ -6,6 +6,8 @@ import { getTasks, getTodayProgress, Task } from "@/db/tasks";
 import { useDbVersion } from "@/utils/dbVersion";
 import SegmentedControl from "@expo/ui/community/segmented-control";
 import Checkbox from "expo-checkbox";
+import { SymbolView } from "expo-symbols";
+import Svg, { Path } from "react-native-svg";
 import { useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { Fragment, useCallback, useEffect, useState } from "react";
@@ -27,11 +29,48 @@ export default function TabOneScreen() {
     })();
   }, [dbVersion, db, setDailyTasksPercentage]);
 
+  const angle = dailyTasksPercentage * 1.8;
+  const rad = (angle * Math.PI) / 180;
+  const endX = 70 - 40 * Math.cos(rad);
+  const endY = 60 - 40 * Math.sin(rad);
+  const largeArcFlag = angle >= 180 ? 1 : 0;
+
   return (
-    <View className="flex flex-1 bg-white" style={{ paddingTop: insets.top }}>
-      <View className="flex justify-center items-center p-3">
+    <View
+      className="flex flex-1 bg-white"
+      style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
+    >
+      <View className="flex items-center p-3">
         <Text className="text-xl font-semibold">Tasker</Text>
-        <Text>Daily Progress: {dailyTasksPercentage}%</Text>
+        <View style={{ position: "relative", width: 140, height: 70 }}>
+          <Svg width={140} height={70}>
+            <Path
+              d="M 30 60 A 40 40 0 0 1 110 60"
+              fill="none"
+              stroke="rgba(0,0,0,0.4)"
+              strokeWidth={4}
+            />
+            <Path
+              d={`M 30 60 A 40 40 0 ${largeArcFlag} 1 ${endX} ${endY}`}
+              fill="none"
+              stroke="black"
+              strokeWidth={4}
+            />
+          </Svg>
+          <View
+            style={{
+              position: "absolute",
+              left: 0,
+              right: 0,
+              top: 40,
+              alignItems: "center",
+            }}
+          >
+            <Text style={{ fontSize: 16, fontWeight: "600", color: "#111" }}>
+              {Math.round(dailyTasksPercentage)}%
+            </Text>
+          </View>
+        </View>
       </View>
       <View
         className="grow bg-gray-100 px-2 mx-2 pt-4 rounded-2xl"
@@ -71,14 +110,30 @@ export default function TabOneScreen() {
             router.navigate("/modal");
           }}
         >
-          <Text className="text-3xl text-white">tmp</Text>
+          <SymbolView
+            name={{
+              ios: "list.bullet",
+              android: "list",
+              web: "list",
+            }}
+            size={20}
+            tintColor="white"
+          />
         </Pressable>
 
         <Pressable
           className="size-14 flex items-center justify-center bg-[#6750a4] rounded-2xl"
           onPress={() => router.navigate("/tasks/new")}
         >
-          <Text className="text-3xl text-white">+</Text>
+          <SymbolView
+            name={{
+              ios: "plus",
+              android: "add",
+              web: "add",
+            }}
+            size={20}
+            tintColor="white"
+          />
         </Pressable>
       </View>
     </View>

@@ -3,7 +3,7 @@ import { SymbolView, type SymbolViewProps } from "expo-symbols";
 
 export type IconButtonProps = {
   name: SymbolViewProps["name"];
-  onPress: () => void;
+  onPress?: () => void;
   size?: number;
   disabled?: boolean;
   tintColor?: string;
@@ -11,7 +11,7 @@ export type IconButtonProps = {
 
 export default function IconButton({
   name,
-  onPress,
+  onPress = () => {},
   size = 28,
   disabled = false,
   tintColor = "#6750a4",

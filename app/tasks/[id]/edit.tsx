@@ -14,6 +14,7 @@ import {
 import { useDbVersion } from "@/utils/dbVersion";
 import { useSubtasks } from "@/utils/subtasks";
 import DateTimePicker from "@expo/ui/community/datetime-picker";
+import { SymbolView } from "expo-symbols";
 import Checkbox from "expo-checkbox";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
@@ -34,12 +35,17 @@ export default function EditTask() {
   const dbVersion = useDbVersion((s) => s.version);
   const [task, setTask] = useState<Task | null>(null);
   const [subtasks, setSubtasks] = useState<Task[]>([]);
-  const [dueDate, setDueDate] = useState(new Date());
+  const [dueDate, setDueDate] = useState(() => {
+    const d = new Date();
+    d.setSeconds(0, 0);
+    return d;
+  });
   const [label, setLabel] = useState("");
   const newSubtasks = useSubtasks((s) => s.subtasks);
   const clear = useSubtasks((s) => s.clear);
   const [labelEmpty, setLabelEmpty] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const [showTimePicker, setShowTimePicker] = useState(false);
 
   const load = useCallback(
     async () => setTask(await getTask(db, +id)),
@@ -66,7 +72,9 @@ export default function EditTask() {
     }
     if (task) {
       setLabel(task.label);
-      setDueDate(new Date(task.dueDate));
+      const d = new Date(task.dueDate);
+      d.setSeconds(0, 0);
+      setDueDate(d);
     }
   }, [id, task, loadSubtasks, setLabel, setDueDate]);
 
@@ -77,6 +85,16 @@ export default function EditTask() {
   }, [clear]);
 
   if (!task) return null;
+
+  const dateOnly = new Date(
+    dueDate.getFullYear(),
+    dueDate.getMonth(),
+    dueDate.getDate(),
+  );
+  const timeDisplay = dueDate.toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 
   return (
     <View
@@ -96,28 +114,58 @@ export default function EditTask() {
             <>
               <Pressable
                 onPress={() => setShowDatePicker(true)}
-                style={styles.androidDateInput}
+                style={styles.dateInput}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                <Text
-                  numberOfLines={1}
-                  style={styles.androidDateText}
-                >
-                  {dueDate.toLocaleString()}
+                <SymbolView
+                  name={{
+                    ios: "calendar",
+                    android: "calendar_today",
+                    web: "calendar_today",
+                  }}
+                  size={18}
+                  tintColor="#6750a4"
+                />
+                <Text numberOfLines={1} style={styles.dateText}>
+                  {dateOnly.toLocaleDateString()}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setShowTimePicker(true)}
+                style={styles.timeInput}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <SymbolView
+                  name={{
+                    ios: "clock",
+                    android: "access_time",
+                    web: "access_time",
+                  }}
+                  size={18}
+                  tintColor="#6750a4"
+                />
+                <Text numberOfLines={1} style={styles.timeText}>
+                  {timeDisplay}
                 </Text>
               </Pressable>
             </>
           )}
 
-          {(Platform.OS == "ios" || showDatePicker) && (
+          {(showDatePicker || showTimePicker) && (
             <DateTimePicker
               value={dueDate}
               onValueChange={(_, selectedDate) => {
-                setDueDate(selectedDate);
+                const d = new Date(selectedDate);
+                d.setSeconds(0, 0);
+                setDueDate(d);
                 setShowDatePicker(false);
+                setShowTimePicker(false);
               }}
-              onDismiss={() => setShowDatePicker(false)}
-              mode="datetime"
+              onDismiss={() => {
+                setShowDatePicker(false);
+                setShowTimePicker(false);
+              }}
+              mode={showTimePicker ? "time" : "date"}
               maximumDate={
                 maxDueDate && now.getTime() <= +maxDueDate
                   ? new Date(+maxDueDate)
@@ -213,9 +261,9 @@ export default function EditTask() {
         />
         <IconButton
           name={{
-            ios: "square.and.pencil",
-            android: "edit",
-            web: "edit",
+            ios: "checkmark",
+            android: "check",
+            web: "check",
           }}
           onPress={async () => {
             if (label.length === 0) {
@@ -227,6 +275,7 @@ export default function EditTask() {
               dueDate: dueDate.getTime(),
             });
             clear();
+            router.back();
           }}
         />
       </View>
@@ -235,19 +284,35 @@ export default function EditTask() {
 }
 
 const styles = StyleSheet.create({
-  androidDateInput: {
+  dateInput: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 8,
+    paddingVertical: 6,
     paddingHorizontal: 10,
     borderWidth: 1,
     borderColor: "#ccc",
     borderRadius: 6,
     backgroundColor: "#fafafa",
-    minWidth: 120,
+    gap: 6,
   },
-  androidDateText: {
+  dateText: {
+    color: "#333",
+    fontSize: 15,
+  },
+  timeInput: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderWidth: 1,
+    borderColor: "#ccc",
+    borderRadius: 6,
+    backgroundColor: "#fafafa",
+    gap: 6,
+  },
+  timeText: {
     color: "#333",
     fontSize: 15,
   },

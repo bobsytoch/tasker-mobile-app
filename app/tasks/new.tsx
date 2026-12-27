@@ -4,15 +4,15 @@ import TaskListContainer from "@/components/TaskListContainer";
 import TaskListNode from "@/components/TaskListNode";
 import { addTask } from "@/db/tasks";
 import { useSubtasks } from "@/utils/subtasks";
-import { getTemplate, saveTemplate } from "@/utils/templates";
+import { getTemplate, saveTemplate, Template } from "@/utils/templates";
 import DateTimePicker from "@expo/ui/community/datetime-picker";
+import { SymbolView } from "expo-symbols";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useState } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-const now = new Date();
 export default function NewTask() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -20,13 +20,19 @@ export default function NewTask() {
   const subtasks = useSubtasks((s) => s.subtasks);
   const addSubtasks = useSubtasks((s) => s.addSubtask);
   const clear = useSubtasks((s) => s.clear);
-  const [dueDate, setDueDate] = useState(new Date());
+  const params = useLocalSearchParams<{
+    templateId?: string;
+    [key: string]: string | string[] | undefined
+  }>();
+  const [dueDate, setDueDate] = useState(() => {
+    const d = new Date();
+    d.setSeconds(0, 0);
+    return d;
+  });
   const [label, setLabel] = useState("");
   const [labelEmpty, setLabelEmpty] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
-  const { templateId } = useLocalSearchParams<{
-    templateId?: string;
-  }>();
+  const [showTimePicker, setShowTimePicker] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -35,30 +41,50 @@ export default function NewTask() {
   }, [clear]);
 
   useEffect(() => {
-    if (!templateId) return;
+    const templateID = params.templateId;
+    if (!templateID) return;
 
     const handleGetTemplate = async () => {
-      const template = await getTemplate(+templateId);
+      const template = await getTemplate(+templateID);
       if (!template) return;
 
-      const day = new Date();
-      const today = day.setHours(0, 0, 0, 0);
-      setLabel(template.label);
-      setDueDate(new Date(today + template.offsetDate));
+      let reconstructed = template.label;
 
-      // cahnge to an array handover
+      for (const [name, index] of Object.entries(template.fields).sort((a, b) => b[1] - a[1])) {
+        const value = params[name];
+        reconstructed =
+          reconstructed.slice(0, index) +
+          (typeof value === "string" ? value : `{{${name}}}`) +
+          reconstructed.slice(index);
+      }
+
+      setLabel(reconstructed);
+      const d = new Date(Date.now() + template.dueDate);
+      d.setSeconds(0, 0);
+      setDueDate(d);
+
       template.subtasks.forEach((subtask) => {
-        addSubtasks(subtask.label, today + subtask.offsetDate);
+        addSubtasks(subtask.label, Date.now() + subtask.dueDate);
       });
     };
     handleGetTemplate();
-  }, [templateId]);
+  }, [params.templateId]);
 
   const create = useCallback(
     async (label: string, dueDate: number, parentId?: number) =>
       await addTask(db, label, dueDate, parentId),
     [db],
   );
+
+  const dateOnly = new Date(
+    dueDate.getFullYear(),
+    dueDate.getMonth(),
+    dueDate.getDate(),
+  );
+  const timeDisplay = dueDate.toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 
   return (
     <View
@@ -79,27 +105,60 @@ export default function NewTask() {
               <>
                 <Pressable
                   onPress={() => setShowDatePicker(true)}
-                  style={styles.androidDateInput}
+                  style={styles.dateInput}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
+                  <SymbolView
+                    name={{
+                      ios: "calendar",
+                      android: "calendar_today",
+                      web: "calendar_today",
+                    }}
+                    size={18}
+                    tintColor="#6750a4"
+                  />
                   <Text
                     numberOfLines={1}
-                    style={styles.androidDateText}
+                    style={styles.dateText}
                   >
-                    {dueDate.toLocaleString()}
+                    {dateOnly.toLocaleDateString()}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setShowTimePicker(true)}
+                  style={styles.timeInput}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <SymbolView
+                    name={{
+                      ios: "clock",
+                      android: "access_time",
+                      web: "access_time",
+                    }}
+                    size={18}
+                    tintColor="#6750a4"
+                  />
+                  <Text numberOfLines={1} style={styles.timeText}>
+                    {timeDisplay}
                   </Text>
                 </Pressable>
               </>
             )}
-            {(Platform.OS == "ios" || showDatePicker) && (
+            {(showDatePicker || showTimePicker) && (
               <DateTimePicker
                 value={dueDate}
                 onValueChange={(event, selectedDate) => {
-                  setDueDate(selectedDate);
+                  const d = new Date(selectedDate);
+                  d.setSeconds(0, 0);
+                  setDueDate(d);
                   setShowDatePicker(false);
+                  setShowTimePicker(false);
                 }}
-                onDismiss={() => setShowDatePicker(false)}
-                mode="datetime"
+                onDismiss={() => {
+                  setShowDatePicker(false);
+                  setShowTimePicker(false);
+                }}
+                mode={showTimePicker ? "time" : "date"}
               />
             )}
           </View>
@@ -158,19 +217,35 @@ export default function NewTask() {
             web: "save",
           }}
           onPress={async () => {
-            const day = new Date();
-            const today = day.setHours(0, 0, 0, 0);
-            const obj = {
-              label,
+
+            const fields: { [name: string]: number } = {};
+
+            const result = label.replace(/{{(.*?)}}/gm, (match, name, index) => {
+              fields[name] = index;
+              return "";
+            });
+
+            const obj: Template = {
+              label: result,
               id: Date.now(),
+              dueDate: dueDate.valueOf() - Date.now(),
+              fields,
               subtasks: subtasks.map((st) => ({
                 label: st.label,
-                offsetDate: st.dueDate - today,
+                dueDate: st.dueDate.valueOf() - Date.now()
               })),
-              offsetDate: dueDate.getTime() - today,
             };
-            await saveTemplate(obj);
-            router.dismissTo("/");
+            Alert.alert(
+              "Save Template",
+              "Are you sure you wish to save this as a template?",
+              [
+                { text: "Cancel", style: "cancel", onPress: () => {} },
+                { text: "Save", onPress: async () => { 
+                  await saveTemplate(obj); 
+                  router.back(); 
+                } },
+              ],
+            );
           }}
         />
         <IconButton
@@ -185,7 +260,7 @@ export default function NewTask() {
               return;
             }
             await create(label, dueDate.getTime());
-            router.dismissTo("/");
+            router.back();
           }}
         />
       </View>
@@ -194,19 +269,35 @@ export default function NewTask() {
 }
 
 const styles = StyleSheet.create({
-  androidDateInput: {
+  dateInput: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 8,
+    paddingVertical: 6,
     paddingHorizontal: 10,
     borderWidth: 1,
     borderColor: "#ccc",
     borderRadius: 6,
     backgroundColor: "#fafafa",
-    minWidth: 120,
+    gap: 6,
   },
-  androidDateText: {
+  dateText: {
+    color: "#333",
+    fontSize: 15,
+  },
+  timeInput: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderWidth: 1,
+    borderColor: "#ccc",
+    borderRadius: 6,
+    backgroundColor: "#fafafa",
+    gap: 6,
+  },
+  timeText: {
     color: "#333",
     fontSize: 15,
   },

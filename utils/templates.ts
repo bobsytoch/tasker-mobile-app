@@ -5,8 +5,9 @@ const KEY = "templates";
 export type Template = {
   id: number;
   label: string;
-  offsetDate: number;
-  subtasks: { label: string; offsetDate: number }[];
+  dueDate: number;
+  fields: { [name: string]: number };
+  subtasks: { label: string, dueDate: number }[];
 };
 
 export async function getTemplates(): Promise<Template[]> {

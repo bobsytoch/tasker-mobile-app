@@ -37,7 +37,7 @@ export default function TaskListNode({
         <Text className={`shrink ${tc}`}>{t.label}</Text>
       </View>
       <Text className="text-gray-500 text-xs ml-auto">
-        {new Date(t.dueDate).toLocaleDateString()}
+        {new Date(t.dueDate).toLocaleString()}
       </Text>
     </Pressable>
   );
