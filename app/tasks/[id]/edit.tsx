@@ -1,4 +1,5 @@
 import CustomTextInput from "@/components/CustomTextInput";
+import IconButton from "@/components/IconButton";
 import TaskListContainer from "@/components/TaskListContainer";
 import TaskListNode from "@/components/TaskListNode";
 import {
@@ -17,7 +18,7 @@ import Checkbox from "expo-checkbox";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useState } from "react";
-import { Button, Platform, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const now = new Date();
@@ -93,12 +94,18 @@ export default function EditTask() {
           <Text className="">Due Date:</Text>
           {Platform.OS == "android" && (
             <>
-              <Text>{dueDate.toLocaleString()}</Text>
-              <Button
-                color="#6750a4"
-                title="date"
+              <Pressable
                 onPress={() => setShowDatePicker(true)}
-              />
+                style={styles.androidDateInput}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Text
+                  numberOfLines={1}
+                  style={styles.androidDateText}
+                >
+                  {dueDate.toLocaleString()}
+                </Text>
+              </Pressable>
             </>
           )}
 
@@ -124,9 +131,12 @@ export default function EditTask() {
         <>
           <View className="px-3 flex flex-row justify-between items-center">
             <Text className="">Subtasks:</Text>
-            <Button
-              color="#6750a4"
-              title="+"
+            <IconButton
+              name={{
+                ios: "plus",
+                android: "add",
+                web: "add",
+              }}
               onPress={() =>
                 router.navigate({
                   pathname: "/subtask",
@@ -174,18 +184,24 @@ export default function EditTask() {
         </>
       )}
       <View className="flex mt-auto flex-row justify-around items-center">
-        <Button
-          color="#6750a4"
-          title="Delete"
+        <IconButton
+          name={{
+            ios: "trash",
+            android: "delete",
+            web: "delete",
+          }}
           onPress={async () => {
             await deleteTask(db, +id);
             router.back();
           }}
           disabled={id == undefined}
         />
-        <Button
-          color="#6750a4"
-          title="Back"
+        <IconButton
+          name={{
+            ios: "chevron.left",
+            android: "chevron_left",
+            web: "chevron_left",
+          }}
           onPress={() => {
             router.back();
           }}
@@ -195,9 +211,12 @@ export default function EditTask() {
           value={task.isCompleted}
           onValueChange={(done) => setCompleted(db, task.id, done)}
         />
-        <Button
-          color="#6750a4"
-          title="Update"
+        <IconButton
+          name={{
+            ios: "square.and.pencil",
+            android: "edit",
+            web: "edit",
+          }}
           onPress={async () => {
             if (label.length === 0) {
               setLabelEmpty(true);
@@ -214,3 +233,22 @@ export default function EditTask() {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  androidDateInput: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderWidth: 1,
+    borderColor: "#ccc",
+    borderRadius: 6,
+    backgroundColor: "#fafafa",
+    minWidth: 120,
+  },
+  androidDateText: {
+    color: "#333",
+    fontSize: 15,
+  },
+});

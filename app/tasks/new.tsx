@@ -1,4 +1,5 @@
 import CustomTextInput from "@/components/CustomTextInput";
+import IconButton from "@/components/IconButton";
 import TaskListContainer from "@/components/TaskListContainer";
 import TaskListNode from "@/components/TaskListNode";
 import { addTask } from "@/db/tasks";
@@ -8,7 +9,7 @@ import DateTimePicker from "@expo/ui/community/datetime-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useState } from "react";
-import { Button, Platform, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const now = new Date();
@@ -76,12 +77,18 @@ export default function NewTask() {
             <Text className="">Due Date:</Text>
             {Platform.OS == "android" && (
               <>
-                <Text>{dueDate.toLocaleString()}</Text>
-                <Button
-                  color="#6750a4"
-                  title="date"
+                <Pressable
                   onPress={() => setShowDatePicker(true)}
-                />
+                  style={styles.androidDateInput}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={styles.androidDateText}
+                  >
+                    {dueDate.toLocaleString()}
+                  </Text>
+                </Pressable>
               </>
             )}
             {(Platform.OS == "ios" || showDatePicker) && (
@@ -99,9 +106,12 @@ export default function NewTask() {
         </View>
         <View className="flex flex-row justify-between items-center">
           <Text className="">Subtasks:</Text>
-          <Button
-            color="#6750a4"
-            title="+"
+          <IconButton
+            name={{
+              ios: "plus",
+              android: "add",
+              web: "add",
+            }}
             onPress={() =>
               router.navigate({
                 pathname: "/subtask",
@@ -131,16 +141,22 @@ export default function NewTask() {
         })}
       </TaskListContainer>
       <View className="flex flex-row justify-around">
-        <Button
-          color="#6750a4"
-          title="Back"
+        <IconButton
+          name={{
+            ios: "chevron.left",
+            android: "chevron_left",
+            web: "chevron_left",
+          }}
           onPress={() => {
             router.back();
           }}
         />
-        <Button
-          color="#6750a4"
-          title="Save Template"
+        <IconButton
+          name={{
+            ios: "square.and.arrow.down",
+            android: "save",
+            web: "save",
+          }}
           onPress={async () => {
             const day = new Date();
             const today = day.setHours(0, 0, 0, 0);
@@ -154,11 +170,15 @@ export default function NewTask() {
               offsetDate: dueDate.getTime() - today,
             };
             await saveTemplate(obj);
+            router.dismissTo("/");
           }}
         />
-        <Button
-          color="#6750a4"
-          title="Create"
+        <IconButton
+          name={{
+            ios: "checkmark",
+            android: "check",
+            web: "check",
+          }}
           onPress={async () => {
             if (label.length === 0) {
               setLabelEmpty(true);
@@ -172,3 +192,22 @@ export default function NewTask() {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  androidDateInput: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderWidth: 1,
+    borderColor: "#ccc",
+    borderRadius: 6,
+    backgroundColor: "#fafafa",
+    minWidth: 120,
+  },
+  androidDateText: {
+    color: "#333",
+    fontSize: 15,
+  },
+});
