@@ -28,6 +28,7 @@ export default function ModalScreen() {
       pathname: "/tasks/new",
       params: { templateId: template.id.toString(), ...fields },
     });
+    setSelectedTemplate(undefined);
   }, [router]);
 
   const handleDelete = useCallback(

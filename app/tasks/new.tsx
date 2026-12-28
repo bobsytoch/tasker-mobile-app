@@ -144,7 +144,7 @@ export default function NewTask() {
                 </Pressable>
               </>
             )}
-            {(showDatePicker || showTimePicker) && (
+            {Platform.OS == "android" && (showDatePicker || showTimePicker) && (
               <DateTimePicker
                 value={dueDate}
                 onValueChange={(event, selectedDate) => {
@@ -159,6 +159,15 @@ export default function NewTask() {
                   setShowTimePicker(false);
                 }}
                 mode={showTimePicker ? "time" : "date"}
+              />
+            )}
+            {Platform.OS == "ios" && (
+              <DateTimePicker
+                value={dueDate}
+                onValueChange={(event, selectedDate) => {
+                  setDueDate(selectedDate);
+                }}
+                mode="datetime"
               />
             )}
           </View>
